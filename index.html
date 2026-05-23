@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Для тебя • Бесконечность</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/TextPlugin.min.js"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Montserrat:wght=200;300;400;500&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --space-bg: #070a12;
+            --accent-neon: #a78bfa;
+            --rose-glow: #fda4af;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--space-bg);
+            font-family: 'Montserrat', sans-serif;
+            color: #f3f4f6;
+            overflow: hidden;
+        }
+
+        .font-space { font-family: 'Cinzel', serif; }
+
+        #space-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        #intro-overlay, #story-scene {
+            position: fixed;
+            inset: 0;
+            background: var(--space-bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        #story-scene {
+            z-index: 950;
+            display: none;
+            opacity: 0;
+        }
+
+        .start-btn {
+            padding: 18px 45px;
+            border: 1px solid var(--accent-neon);
+            color: var(--accent-neon);
+            text-transform: uppercase;
+            cursor: pointer;
+            border-radius: 50px;
+            transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+            letter-spacing: 4px;
+            font-size: 0.75rem;
+            background: rgba(167, 139, 250, 0.03);
+            box-shadow: 0 0 20px rgba(167, 139, 250, 0.1);
+        }
+
+        .start-btn:hover {
+            background: var(--accent-neon);
+            color: #070a12;
+            box-shadow: 0 0 35px rgba(167, 139, 250, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .draw-line {
+            stroke-dasharray: 1000;
+            stroke-dashoffset: 1000;
+        }
+
+        .glow-purple { filter: drop-shadow(0 0 8px rgba(167, 139, 250, 0.6)); }
+        .glow-rose { filter: drop-shadow(0 0 10px rgba(253, 164, 175, 0.8)); }
+
+        .speech-bubble {
+            font-size: 11px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            padding: 6px 12px;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(167, 139, 250, 0.4);
+            border-radius: 10px;
+            color: #e0e7ff;
+            box-shadow: 0 0 15px rgba(167, 139, 250, 0.2);
+        }
+
+        .bubble-rose {
+            border-color: rgba(253, 164, 175, 0.5);
+            box-shadow: 0 0 15px rgba(253, 164, 175, 0.2);
+            color: #ffe4e6;
+        }
+
+        #main-content {
+            display: none;
+            opacity: 0;
+            position: relative;
+            z-index: 10;
+        }
+
+        .cosmic-card {
+            background: rgba(11, 17, 32, 0.7);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(167, 139, 250, 0.15);
+            box-shadow: 0 0 30px rgba(167, 139, 250, 0.02);
+            perspective: 1000px;
+        }
+
+        .letter-card {
+            background: linear-gradient(145deg, rgba(15, 23, 42, 0.8) 0%, rgba(30, 27, 75, 0.4) 100%);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(253, 164, 175, 0.25);
+            box-shadow: 0 0 40px rgba(253, 164, 175, 0.05);
+        }
+
+        .premium-banner-wrapper {
+            transform-style: preserve-3d;
+            transition: transform 0.1s ease;
+        }
+
+        .photo-block {
+            max-height: 0;
+            opacity: 0;
+            overflow: hidden;
+            transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .photo-block.active {
+            max-height: 1200px;
+            opacity: 1;
+            margin-top: 1.5rem;
+        }
+
+        .typing-text::after {
+            content: '|';
+            animation: blink 0.8s infinite;
+            color: var(--accent-neon);
+            margin-left: 2px;
+        }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        .story-typing::after {
+            content: '|';
+            animation: blink 0.8s infinite;
+            color: var(--rose-glow);
+            margin-left: 4px;
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="space-canvas"></canvas>
+
+<audio id="bg-music" loop>
+    <source src="WhatsApp Audio 2026-04-17 at 18.34.09.mpeg" type="audio/mpeg">
+</audio>
+
+<div id="intro-overlay">
+    <button class="start-btn" onclick="startExperience()">Войти во вселенную</button>
+</div>
+
+<!-- ЖИВАЯ СЦЕНА -->
+<div id="story-scene">
+    <div class="flex flex-col items-center justify-center w-full max-w-2xl px-4 relative">
+
+        <svg viewBox="0 0 400 300" class="w-full h-72 md:h-96" fill="none" stroke-linecap="round">
+            <defs>
+                <radialGradient id="sparkGlow" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#fda4af" stop-opacity="0.4"/>
+                    <stop offset="100%" stop-color="#070a12" stop-opacity="0"/>
+                </radialGradient>
+            </defs>
+
+            <g id="visual-characters" style="transition: opacity 1.2s ease;">
+                <circle cx="235" cy="165" r="50" fill="url(#sparkGlow)" id="center-glow" style="opacity:0;"/>
+
+                <!-- Реплики диалогов -->
+                <g id="dialogue-group">
+                    <foreignObject x="90" y="50" width="120" height="40" id="pop-boy-1" style="opacity:0;">
+                        <div class="speech-bubble text-center">Привет, милая</div>
+                    </foreignObject>
+
+                    <foreignObject x="210" y="50" width="120" height="40" id="pop-girl-1" style="opacity:0;">
+                        <div class="speech-bubble bubble-rose text-center">Оо, привет!</div>
+                    </foreignObject>
+
+                    <foreignObject x="135" y="50" width="130" height="40" id="pop-boy-2" style="opacity:0;">
+                        <div class="speech-bubble text-center">Это для тебя...</div>
+                    </foreignObject>
+
+                    <foreignObject x="210" y="50" width="130" height="40" id="pop-girl-2" style="opacity:0;">
+                        <div class="speech-bubble bubble-rose text-center">Спасибо, милый!</div>
+                    </foreignObject>
+                </g>
+
+                <!-- Девушка -->
+                <g class="glow-purple" stroke="#a78bfa" stroke-width="1.5">
+                    <path class="draw-line" id="girl-body" d="M260,230 L280,150 L250,150 Z" />
+                    <circle cx="265" cy="125" r="12" class="draw-line" id="girl-head" />
+                    <path class="draw-line" id="girl-arm" d="M255,155 C245,170 250,190 252,200" />
+                </g>
+
+                <!-- Парень с букетом в руке -->
+                <g class="glow-purple" id="boy-character" stroke="#a78bfa" stroke-width="1.5" transform="translate(-40, 0)">
+                    <path class="draw-line" id="boy-body" d="M130,230 L140,145 L155,145 L150,230" />
+                    <circle cx="147" cy="120" r="12" class="draw-line" id="boy-head" />
+                    <path class="draw-line" id="boy-arm-back" d="M138,150 C125,160 120,175 125,185" />
+                    <path class="draw-line" id="boy-arm-front" d="M152,150 C165,160 175,165 190,165" />
+
+                    <!-- Букет -->
+                    <g class="glow-rose" id="cosmic-flowers" stroke="#fda4af" stroke-width="1.2">
+                        <path class="draw-line" d="M190,165 Q185,155 187,148" />
+                        <path class="draw-line" d="M190,165 Q193,153 197,146" />
+                        <circle cx="187" cy="148" r="5" fill="#fda4af" class="draw-line" />
+                        <circle cx="197" cy="146" r="5" fill="#f43f5e" class="draw-line" />
+                        <circle cx="192" cy="142" r="4" fill="#fbcfe8" class="draw-line" />
+                    </g>
+                </g>
+            </g>
+        </svg>
+
+        <!-- Ритмичный вывод текста -->
+        <div id="story-text" class="absolute text-center px-6 w-full top-1/2 transform -translate-y-1/2 pointer-events-none">
+            <p id="dynamic-story-phrase" class="font-space text-2xl md:text-3xl text-rose-200 tracking-wide story-typing opacity-0 select-none"></p>
+        </div>
+    </div>
+</div>
+
+<!-- ОСНОВНОЙ КОНТЕНТ -->
+<div id="main-content">
+    <header class="text-center pt-20 px-4">
+        <p class="tracking-[0.8em] text-purple-300/60 text-[10px] uppercase mb-3">Особое пространство</p>
+        <h1 class="font-space text-4xl md:text-6xl font-light tracking-wide text-white">
+            Для неё • Raikan
+        </h1>
+        <div class="h-[1px] w-32 bg-gradient-to-r from-transparent via-purple-400 to-transparent mx-auto mt-6"></div>
+    </header>
+
+    <main class="max-w-4xl w-full mx-auto px-6 py-16 space-y-8">
+
+        <!-- Карточка 1 -->
+        <div class="cosmic-card p-6 md:p-8 rounded-2xl cursor-pointer transition-all duration-500 hover:border-purple-400/50"
+             onclick="toggleMemory(this, 'Каждый раз, когда я вижу твою искреннюю радость, весь мир вокруг словно затихает, растворяясь в глубоком космосе. Ты обладаешь удивительным даром — приносить невероятный покой, уют и мягкое душевное тепло всюду, где бы ты ни находилась. Твой смех способен разогнать любые тучи, а взгляд дарит уверенность в том, что всё обязательно будет хорошо. Оставайся всегда такой же яркой, вдохновляющей и удивительной, ведь твое присутствие делает эту вселенную по-настоящему живой и прекрасной.')">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <span class="text-purple-400 text-xl font-space">01 //</span>
+                    <h3 class="text-lg md:text-xl font-light tracking-wide text-gray-200">Твоя улыбка затмевает звёзды</h3>
+                </div>
+                <span class="text-purple-400 text-sm tracking-widest uppercase opacity-60 status-label">Открыть</span>
+            </div>
+            <div class="photo-block space-y-6">
+                <p class="typing-text text-gray-300 font-light text-sm leading-relaxed min-h-[40px]"></p>
+                <div class="premium-banner-wrapper w-full max-w-md mx-auto aspect-[4/5] rounded-xl overflow-hidden border border-purple-500/20 shadow-2xl" onmousemove="pitchBanner(event, this)" onmouseleave="resetBanner(this)">
+                    <img src="WhatsApp Image 2026-05-19 at 23.57.593.jpeg" alt="1" class="banner-img w-full h-full object-cover origin-center">
+                </div>
+            </div>
+        </div>
+
+        <!-- Карточка 2 -->
+        <div class="cosmic-card p-6 md:p-8 rounded-2xl cursor-pointer transition-all duration-500 hover:border-purple-400/50"
+             onclick="toggleMemory(this, 'В тебе скрыто редкое, удивительное качество — гармоничное сочетание искренней простоты и невероятной внутренней, душевной силы. С тобой удивительно легко молчать, разделяя тишину, и одновременно безумно интересно часами говорить обо всём на свете, открывая новые грани мыслей. Ты умеешь замечать детали, чувствовать этот мир тоньше других и согревать своим пониманием. Эта глубина притягивает, завораживает и заставляет ценить каждое мгновение, проведенное рядом с тобой.')">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <span class="text-purple-400 text-xl font-space">02 //</span>
+                    <h3 class="text-lg md:text-xl font-light tracking-wide text-gray-200">Особенная глубина</h3>
+                </div>
+                <span class="text-purple-400 text-sm tracking-widest uppercase opacity-60 status-label">Открыть</span>
+            </div>
+            <div class="photo-block space-y-6">
+                <p class="typing-text text-gray-300 font-light text-sm leading-relaxed min-h-[40px]"></p>
+                <div class="premium-banner-wrapper w-full max-w-md mx-auto aspect-[4/5] rounded-xl overflow-hidden border border-purple-500/20 shadow-2xl" onmousemove="pitchBanner(event, this)" onmouseleave="resetBanner(this)">
+                    <img src="WhatsApp Image 2026-05-19 at 23.57.591.jpeg" alt="2" class="banner-img w-full h-full object-cover origin-center">
+                </div>
+            </div>
+        </div>
+
+        <!-- ФИНАЛЬНОЕ ПИСЬМО -->
+        <div class="letter-card p-8 md:p-12 rounded-3xl mt-16 space-y-6 relative overflow-hidden">
+            <div class="absolute -top-12 -right-12 w-40 h-40 bg-rose-400/10 rounded-full blur-3xl pointer-events-none"></div>
+
+            <div class="text-center">
+                <span class="text-xs font-space tracking-[0.4em] text-rose-300 uppercase">Письмо в бесконечность</span>
+                <h2 class="text-2xl md:text-3xl font-light text-white tracking-wide mt-2">Прекрасной Raikan</h2>
+                <div class="h-[1px] w-16 bg-rose-300/30 mx-auto mt-4"></div>
+            </div>
+
+            <div class="text-gray-300 font-light text-base leading-relaxed space-y-6 text-center md:text-left max-w-2xl mx-auto pt-4">
+                <p>Знаешь, в нашем огромном мире живут миллиарды людей и пересекаются бесконечные множества путей, но бывают редкие моменты, когда отчетливо понимаешь — некоторые встречи абсолютно не случайны. Они словно были заранее прописаны кем-то свыше, тонкими светящимися линиями где-то между далеких звёзд и галактик.</p>
+                <p>Ты обладаешь поразительной, редкой и магнеческой красотой. И дело здесь далеко не только в твоих невероятных глазах или очаровательной улыбке, от одного взгляда на которую сразу становится теплее на душе даже в самый холодный день. Дело в твоем особенном внутреннем свете, исключительной грации и той безусловной искренности, которую ты излучаешь в этот мир.</p>
+                <p>Твоя эстетика, твоя чуткость к вещам, твое умение вдохновлять и оставаться собой в любых ситуациях — всё это искренне завораживает. Ты приносишь гармонию туда, где царит хаос, и даришь радость просто тем, что ты есть.</p>
+                <p>Пусть эта маленькая, созданная для тебя цифровая вселенная каждую секунду напоминает тебе о том, насколько ты уникальна, по-настоящему прекрасна, важна и неповторима. Сияй всегда так же ярко, освещая всё вокруг, а этот мир пусть бережно хранит твою нежность, исполняет заветные мечты и защищает от всех невзгод.</p>
+            </div>
+
+            <div class="text-center pt-6">
+                <p class="font-space text-rose-300/80 tracking-widest text-sm italic">&mdash; Оставайся незабываемой</p>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="text-center py-10 opacity-30">
+        <p class="text-[9px] uppercase tracking-[0.5em] text-purple-300">Cosmic Letters &bull; 2026</p>
+    </footer>
+</div>
+
+<script>
+    gsap.registerPlugin(TextPlugin);
+
+    const canvas = document.getElementById('space-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    let globalMode = 'stars';
+
+    function initCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+    }
+
+    class Particle {
+        constructor(type = 'star') {
+            this.type = type; // 'star', 'heart', 'confetti'
+            this.reset();
+            if(type === 'star') this.y = Math.random() * canvas.height;
+        }
+        reset() {
+            if (this.type === 'confetti') {
+                // Вылетает сверху по центру как из хлопушки
+                this.x = canvas.width / 2;
+                this.y = -10;
+                // Взрывной импульс в стороны и вниз
+                const angle = Math.random() * Math.PI + 0.2; // Направление вниз веером
+                const speed = Math.random() * 7 + 4;
+                this.speedX = Math.cos(angle) * speed;
+                this.speedY = Math.sin(angle) * speed;
+                this.size = Math.random() * 5 + 4;
+                this.opacity = 1;
+                this.color = `hsl(${Math.random() * 360}, 85%, 70%)`;
+                this.rotation = Math.random() * Math.PI;
+                this.rotationSpeed = Math.random() * 0.2 - 0.1;
+                this.gravity = 0.15;
+            } else if (this.type === 'heart') {
+                this.x = Math.random() * canvas.width;
+                this.y = canvas.height + 20;
+                this.size = Math.random() * 6 + 5;
+                this.speedY = -(Math.random() * 1.2 + 0.6);
+                this.speedX = Math.random() * 0.4 - 0.2;
+                this.opacity = Math.random() * 0.6 + 0.2;
+            } else { // star
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * -canvas.height;
+                this.size = Math.random() * 1.8 + 0.4;
+                this.speedY = Math.random() * 0.3 + 0.1;
+                this.speedX = Math.random() * 0.4 - 0.2;
+                this.opacity = Math.random() * 0.6 + 0.2;
+                this.pulse = Math.random() * 0.02 + 0.005;
+            }
+        }
+        update() {
+            if (this.type === 'confetti') {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                this.speedY += this.gravity; // Гравитация тянет вниз
+                this.speedX *= 0.98; // Сопротивление воздуха
+                this.rotation += this.rotationSpeed;
+                this.opacity -= 0.006; // Медленное растворение
+                if (this.opacity <= 0 || this.y > canvas.height) {
+                    // Хлопушка одноразовая, убираем частицу после падения
+                    const index = particles.indexOf(this);
+                    if (index > -1) particles.splice(index, 1);
+                }
+            } else {
+                this.y += this.speedY;
+                this.x += this.speedX;
+                if (this.type === 'star') {
+                    this.opacity += this.pulse;
+                    if (this.opacity > 0.8 || this.opacity < 0.2) this.pulse = -this.pulse;
+                    if (this.y > canvas.height) this.reset();
+                }
+                if (this.type === 'heart' && this.y < -20) this.reset();
+            }
+        }
+        draw() {
+            ctx.save();
+            if (this.type === 'confetti') {
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rotation);
+                ctx.fillStyle = this.color;
+                ctx.globalAlpha = this.opacity;
+                // Разные формы конфетти (квадраты / полоски)
+                if (Math.random() > 0.5) {
+                    ctx.fillRect(-this.size/2, -this.size/2, this.size, this.size);
+                } else {
+                    ctx.fillRect(-this.size/2, -this.size/4, this.size * 1.5, this.size / 2);
+                }
+            } else if (this.type === 'heart') {
+                ctx.fillStyle = `rgba(253, 164, 175, ${this.opacity})`;
+                ctx.beginPath();
+                const d = this.size;
+                ctx.translate(this.x, this.y);
+                ctx.moveTo(0, 0);
+                ctx.bezierCurveTo(-d / 2, -d / 2, -d, d / 3, 0, d);
+                ctx.bezierCurveTo(d, d / 3, d / 2, -d / 2, 0, 0);
+                ctx.fill();
+            } else {
+                ctx.fillStyle = `rgba(224, 231, 255, ${this.opacity})`;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+    }
+
+    function createSpace() {
+        particles = [];
+        for (let i = 0; i < 100; i++) particles.push(new Particle('star'));
+    }
+
+    function triggerFlapper() {
+        // Создаем мощный взрыв конфетти из центра сверху
+        for (let i = 0; i < 70; i++) {
+            particles.push(new Particle('confetti'));
+        }
+    }
+
+    function injectHearts() {
+        globalMode = 'romance';
+        for (let i = 0; i < 40; i++) particles.push(new Particle('heart'));
+    }
+
+    function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        // Используем обратный цикл, чтобы безопасно удалять конфетти во время анимации
+        for (let i = particles.length - 1; i >= 0; i--) {
+            if (particles[i]) {
+                particles[i].update();
+                if (particles[i]) particles[i].draw();
+            }
+        }
+        requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('resize', () => { initCanvas(); createSpace(); if(globalMode==='romance') injectHearts(); });
+    initCanvas(); createSpace(); animate();
+
+    function startExperience() {
+        const audio = document.getElementById('bg-music');
+        audio.play().catch(() => console.log("Музыка активирована"));
+
+        gsap.to("#intro-overlay", {
+            opacity: 0, duration: 1, onComplete: () => {
+                document.getElementById('intro-overlay').style.display = 'none';
+                runStoryTimeline();
+            }
+        });
+    }
+
+    function runStoryTimeline() {
+        const storyScene = document.getElementById('story-scene');
+        storyScene.style.display = 'flex';
+        gsap.to(storyScene, { opacity: 1, duration: 1 });
+
+        const txt = document.getElementById('dynamic-story-phrase');
+        const tl = gsap.timeline();
+
+        // 1. Отрисовка силуэтов
+        tl.to(".draw-line", { strokeDashoffset: 0, duration: 2.5, ease: "power2.inOut" })
+
+          // 2. Движение
+          .to("#boy-character", { x: 45, duration: 2, ease: "power1.inOut" }, "-=0.5")
+
+          // 3. Интерактивные реплики
+          .to("#pop-boy-1", { opacity: 1, y: -10, duration: 0.4 })
+          .to("#pop-boy-1", { opacity: 0, duration: 0.3, delay: 1.5 })
+
+          .to("#pop-girl-1", { opacity: 1, y: -10, duration: 0.4 })
+          .to("#pop-girl-1", { opacity: 0, duration: 0.3, delay: 1.5 })
+
+          .to("#center-glow", { opacity: 1, duration: 0.8 })
+
+          .to("#pop-boy-2", { opacity: 1, y: -10, duration: 0.4 }, "-=0.2")
+          .to("#pop-boy-2", { opacity: 0, duration: 0.3, delay: 1.8 })
+
+          .to("#pop-girl-2", { opacity: 1, y: -10, duration: 0.4 })
+
+          .call(() => { injectHearts(); })
+          .to("#pop-girl-2", { opacity: 0, duration: 0.5, delay: 1.5 })
+
+          // Исчезновение визуальных элементов
+          .to("#visual-characters", { opacity: 0, duration: 1.2, ease: "power2.inOut" })
+
+          // --- ЭФФЕКТ ХЛОПУШКИ ПЕРЕД ТЕКСТОМ ---
+          .call(() => { triggerFlapper(); })
+
+          // --- РИТМИЧНЫЙ ВЫВОД ТЕКСТА ---
+          .to(txt, { opacity: 1, duration: 0.3 }, "+=0.2")
+
+          // Комплимент 1
+          .to(txt, { text: "Ты...", duration: 0.6, ease: "none" })
+          .to(txt, { text: "Ты... невероятно красивая", duration: 1.2, delay: 0.4, ease: "none" })
+          .to(txt, { text: "Ты... невероятно красивая...", duration: 0.5, delay: 0.2, ease: "none" })
+          .to(txt, { scale: 1.03, duration: 1, yoyo: true, repeat: 1 }, "-=0.5")
+          .to(txt, { opacity: 0, duration: 0.6, delay: 1.5 })
+
+          // Комплимент 2
+          .set(txt, { text: "", opacity: 1 })
+          .to(txt, { text: "Знаешь...", duration: 0.8, ease: "none" })
+          .to(txt, { text: "Знаешь... ты просто прелесть", duration: 1.2, delay: 0.5, ease: "none" })
+          .to(txt, { scale: 1.03, duration: 1, yoyo: true, repeat: 1 }, "-=0.3")
+          .to(txt, { opacity: 0, duration: 0.6, delay: 1.5 })
+
+          // Комплимент 3
+          .set(txt, { text: "", opacity: 1 })
+          .to(txt, { text: "Твоя улыбка...", duration: 0.9, ease: "none" })
+          .to(txt, { text: "Твоя улыбка... меняет абсолютно всё вокруг.", duration: 1.6, delay: 0.4, ease: "none" })
+          .to(txt, { scale: 1.03, duration: 1, yoyo: true, repeat: 1 }, "-=0.3")
+          .to(txt, { opacity: 0, duration: 0.6, delay: 1.8 })
+
+          // Финал
+          .set(txt, { text: "", opacity: 1 })
+          .to(txt, { text: "И этот волшебный момент...", duration: 1.4, ease: "none" })
+          .to(txt, { text: "И этот волшебный момент... только для тебя.", duration: 1.5, delay: 0.6, ease: "none" })
+          .to(txt, { scale: 1.04, duration: 1.5, yoyo: true, repeat: 1 }, "-=0.2")
+
+          // Плавный уход сцены на главный экран
+          .to(storyScene, { opacity: 0, duration: 2, delay: 2, onComplete: showMainStructure });
+    }
+
+    function showMainStructure() {
+        document.getElementById('story-scene').style.display = 'none';
+        document.body.style.overflow = 'auto';
+        const main = document.getElementById('main-content');
+        main.style.display = 'block';
+        gsap.to(main, { opacity: 1, duration: 2 });
+    }
+
+    // РАСПАКОВКА КАРТОЧЕК
+    function toggleMemory(card, fullText) {
+        const block = card.querySelector('.photo-block');
+        const label = card.querySelector('.status-label');
+        const textContainer = card.querySelector('.typing-text');
+        const image = card.querySelector('.banner-img');
+        const isActive = block.classList.contains('active');
+
+        document.querySelectorAll('.photo-block').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.status-label').forEach(l => l.innerText = 'Открыть');
+        document.querySelectorAll('.typing-text').forEach(t => t.innerText = '');
+
+        if (!isActive) {
+            block.classList.add('active');
+            label.innerText = 'Закрыть';
+
+            setTimeout(() => {
+                card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }, 250);
+
+            gsap.to(textContainer, {
+                duration: fullText.length * 0.03,
+                text: fullText,
+                ease: "none"
+            });
+
+            gsap.fromTo(image,
+                { scale: 1.2, y: 40, opacity: 0 },
+                { scale: 1, y: 0, opacity: 1, duration: 1.2, ease: "power3.out" }
+            );
+        }
+    }
+
+    // 3D БАННЕРЫ
+    function pitchBanner(event, wrapper) {
+        const bounds = wrapper.getBoundingClientRect();
+        const mouseX = event.clientX - bounds.left;
+        const mouseY = event.clientY - bounds.top;
+        const xPct = (mouseX / bounds.width - 0.5) * 20;
+        const yPct = (mouseY / bounds.height - 0.5) * -20;
+
+        gsap.to(wrapper, {
+            rotateY: xPct,
+            rotateX: yPct,
+            transformPerspective: 800,
+            duration: 0.2,
+            ease: "power1.out"
+        });
+    }
+
+    function resetBanner(wrapper) {
+        gsap.to(wrapper, { rotateY: 0, rotateX: 0, duration: 0.5, ease: "power2.out" });
+    }
+</script>
+
+</body>
+</html>
